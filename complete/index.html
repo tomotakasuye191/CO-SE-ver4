@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ご協力ありがとうございました</title>
+<style>
+  body{
+    margin:0;
+    min-height:100vh;
+    background:#f6f4ee;
+    color:#1c2b24;
+    font-family:"Hiragino Sans","Yu Gothic",-apple-system,BlinkMacSystemFont,sans-serif;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+  .card{
+    max-width:480px;
+    background:#fff;
+    border:1px solid #c9c2ae;
+    border-radius:2px;
+    padding:44px 36px;
+    text-align:center;
+    position:relative;
+  }
+  .card::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0;
+    height:4px;
+    background:#2f5d4f;
+  }
+  h1{ font-size:20px; margin:0 0 16px; }
+  p{ font-size:14px; line-height:1.9; color:#4b554e; margin:0; }
+  .idbox{ margin-top:22px; padding-top:16px; border-top:1px solid #e3ddc9; font-size:12px; color:#7a847d; line-height:1.8; }
+  .idbox b{ font-size:14px; color:#1c2b24; letter-spacing:.06em; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>ご協力ありがとうございました</h1>
+    <p>
+      実験は以上ですべて終了です。<br>
+      回答内容は正常に記録されました。<br><br>
+      このままブラウザを閉じていただいて構いません。
+    </p>
+    <div class="idbox" id="idbox" style="display:none;">
+      あなたの参加ID：<b id="pid"></b><br>
+      ご自身の回答についてお問い合わせの際に、このIDをお伝えください。
+    </div>
+  </div>
+  <script>
+    (function(){
+      var id = new URLSearchParams(location.search).get('id');
+      if(id){ document.getElementById('pid').textContent = id; document.getElementById('idbox').style.display = 'block'; }
+    })();
+  </script>
+</body>
+</html>
