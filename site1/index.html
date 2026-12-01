@@ -206,6 +206,8 @@
   .point-list li{ padding:8px 12px; border-radius:4px; background:var(--accent-soft); margin-bottom:8px; }
   .point-list li.warn{ background:#fbeae6; color:#7a3325; }
   .point-list li.key{ background:#fff3d6; border:1px solid #ecd28f; }
+  .skip-row{ margin-top:14px; text-align:center; }
+  .skip-btn{ background:none; border:none; width:auto; margin:0; padding:8px 4px; color:#6b756f; font-size:13px; text-decoration:underline; cursor:pointer; }
   .nav-row{ display:flex; gap:10px; margin-top:8px; }
   .nav-row button{ margin-top:16px; }
   button.sub{ background:#fff; color:var(--accent); border:1px solid var(--accent); width:35%; }
@@ -268,7 +270,7 @@
     <div class="step active" data-step="0">
       <h1>実験は2種類あります</h1>
       <ol class="flow-steps">
-        <li><b>実験①：3つの中から1つを選ぶ</b>（17問）</li>
+        <li><b>実験①：3つの中から1つを選ぶ</b>（全17問）</li>
         <li><b>実験②：基準の商品と見比べて選ぶ</b></li>
         <li>最後に、商品についての簡単なクイズ</li>
       </ol>
@@ -312,6 +314,10 @@
       <button type="button" class="sub" id="prevBtn" style="display:none;">戻る</button>
       <button type="button" id="nextBtn">次へ</button>
       <button type="button" id="flowNextBtn" style="display:none;">実験を始める</button>
+    </div>
+    <div class="skip-row" id="skipRow">
+      <div id="seenNote" class="hint" style="display:none;">前回、この端末で説明をご覧になっています。</div>
+      <button type="button" class="skip-btn" id="skipBtn">説明をスキップ（2回目以降の方）</button>
     </div>
   </div>
 
@@ -472,6 +478,10 @@
     prevBtn.addEventListener('click', function(){ if(cur > 0) show(cur - 1); });
     nextBtn.addEventListener('click', function(){ if(cur < steps.length - 1) show(cur + 1); });
     show(0);
+    // スキップ：説明を飛ばして実験を始める（「実験を始める」と同じ動作）。一度でも説明を最後まで見た端末では、その旨を表示
+    try{ if(localStorage.getItem('experiment_explain_seen') === '1') document.getElementById('seenNote').style.display = 'block'; }catch(e){}
+    document.getElementById('skipBtn').addEventListener('click', function(){ startBtn.click(); });
+    startBtn.addEventListener('click', function(){ try{ localStorage.setItem('experiment_explain_seen', '1'); }catch(e){} }, true);
     // 制限時間がある設定（ver3）のときだけ、実験②の時間制限の説明を出す
     const C = window.EXP_CONFIG || {};
     const hasLimit = (Number(C.CO_TIME_LIMIT_SEC) > 0) || (Number(C.CO_TIME_PER_ITEM_SEC) > 0) || (C.CO_TIME_BY_SIZE_SEC && typeof C.CO_TIME_BY_SIZE_SEC === 'object');
