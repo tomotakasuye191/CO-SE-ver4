@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>チョコレートに関するアンケート調査</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../data/conjoint.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="yogurt-mark"></div>
+    <div class="title">チョコレートに関する意識調査</div>
+  </header>
+
+  <!-- ============ 画面1: 説明 ============ -->
+  <section id="screen-intro" class="screen active">
+    <div class="card">
+      <h1>チョコレートの選び方についての調査</h1>
+      <p>この調査は、卒業論文の研究の一環として実施しています。チョコレートを選ぶ際にどのような点を重視するかを、簡単な質問形式でお伺いします。所要時間は約3〜5分です。</p>
+      <ol class="intro-steps">
+        <li>3つのチョコレートの候補（選択肢A・B・C）が表示されます。</li>
+        <li>最も購入したいと思うものを1つ選んで「次へ」を押してください。</li>
+        <li>これを17回繰り返します。</li>
+      </ol>
+      <div class="consent-box">
+        <strong>ご回答にあたって</strong>
+        <ul>
+          <li>回答は研究目的にのみ使用し、個人が特定される形で公開することはありません。</li>
+          <li>回答は途中でやめることもできます。その場合、送信されたデータは無効データとして扱われます。</li>
+          <li>学籍番号は集計・分析上の識別のためにのみ使用し、成績等には一切関係しません。</li>
+        </ul>
+      </div>
+      <button class="btn" id="btn-start">同意して回答をはじめる</button>
+    </div>
+  </section>
+
+  <!-- ============ 画面2: 3択×17セット ============ -->
+  <section id="screen-conjoint" class="screen">
+    <div class="progress-label" id="progress-label">セット 1 / 17</div>
+    <div class="progress-wrap" id="progress-wrap"></div>
+    <div class="card">
+      <div class="set-question">どのチョコレートを選びますか？</div>
+      <div class="options-grid">
+        <div class="option-card" id="option-A" data-choice="0"></div>
+        <div class="option-card" id="option-B" data-choice="1"></div>
+        <div class="option-card" id="option-C" data-choice="2"></div>
+      </div>
+      <button class="btn" id="btn-next-set" disabled style="margin-top:6px;">次へ</button>
+    </div>
+  </section>
+
+  <!-- ============ 画面3: 記録中（診断結果は表示しない） ============ -->
+  <section id="screen-result" class="screen">
+    <div class="card">
+      <h2 style="text-align:center;">ご回答ありがとうございました</h2>
+      <div class="spinner"></div>
+      <p class="muted" id="submit-status" style="text-align:center;">回答を記録しています…</p>
+      <button class="btn secondary" id="btn-retry-submit" style="display:none;">回答をもう一度記録する</button>
+    </div>
+    <footer class="note">回答データは研究目的にのみ使用されます。</footer>
+  </section>
+
+</div>
+
+<script src="../data/config.js"></script>
+<script src="../data/conjoint_defs.js"></script>
+<script src="../data/conjoint_engine.js"></script>
+<script>window.GOOD_CODE = "chocolate";</script>
+<script src="../data/conjoint_page.js"></script>
+</body>
+</html>

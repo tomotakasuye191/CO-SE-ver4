@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>商品選択</title>
+<style>
+  :root{
+    --ink:#1c2b24;
+    --paper:#f6f4ee;
+    --line:#c9c2ae;
+    --accent:#2f5d4f;
+    --accent-soft:#e4ece7;
+    --error:#a3402f;
+    --base-badge:#b5842e;
+  }
+  *{ box-sizing:border-box; }
+  body{
+    margin:0;
+    min-height:100vh;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Hiragino Sans","Yu Gothic",-apple-system,BlinkMacSystemFont,sans-serif;
+    padding:12px 14px 24px;
+  }
+  .wrap{ max-width:none; margin:0 auto; }
+  .top{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:3px;
+  }
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:.12em;
+    color:var(--accent);
+    font-weight:700;
+  }
+  .progress{ font-size:12px; color:#5f685f; }
+  .timer-badge{
+    display:inline-block;
+    margin-left:10px;
+    padding:2px 9px;
+    border-radius:10px;
+    font-size:11px;
+    font-weight:700;
+    background:var(--accent-soft);
+    color:var(--accent);
+    letter-spacing:.02em;
+  }
+  .timer-badge.warn{ background:#fbeae6; color:var(--error); }
+  .timeout-overlay{
+    position:fixed;
+    inset:0;
+    background:rgba(28,43,36,.55);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    z-index:50;
+  }
+  .timeout-box{
+    background:#fff;
+    border-radius:2px;
+    padding:28px 36px;
+    text-align:center;
+    font-size:16px;
+    font-weight:700;
+    color:var(--error);
+    box-shadow:0 6px 24px rgba(0,0,0,.2);
+  }
+  h1{
+    font-size:18px;
+    line-height:1.5;
+    margin:4px 0 4px;
+    font-weight:700;
+  }
+  p.desc{
+    font-size:13.5px;
+    line-height:1.6;
+    color:#4b554e;
+    margin:0 0 10px;
+  }
+  /* 視線計測用：全カードを同じ大きさ（固定幅・正方形の画像枠・同じ高さ）にそろえる */
+  :root{ --card-w:160px; }
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, var(--card-w));
+    grid-auto-rows:1fr;
+    gap:8px;
+    justify-content:start;
+  }
+  .slide-layout{
+    display:flex;
+    align-items:flex-start;
+    gap:14px;
+  }
+  .base-panel{
+    flex:0 0 calc(var(--card-w) + 4px);
+    position:sticky;
+    top:12px;
+  }
+  .base-panel .card{ cursor:pointer; }
+  .candidates-panel{
+    flex:1;
+    min-width:0;
+    max-height:calc(100vh - 130px);
+    overflow-y:auto;
+    padding-right:4px;
+  }
+  @media (max-width: 720px){
+    .slide-layout{ flex-direction:column; }
+    .base-panel{ position:static; width:100%; flex:none; }
+    .candidates-panel{ max-height:none; overflow-y:visible; width:100%; }
+  }
+  .card{
+    width:var(--card-w);
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:5px;
+    cursor:pointer;
+    transition:border-color .12s, transform .08s;
+    display:flex;
+    flex-direction:column;
+  }
+  .card:hover{ border-color:var(--accent); transform:translateY(-1px); }
+  .card.base{
+    border:2px solid var(--base-badge);
+    background:#fdf7ec;
+  }
+  .badge{
+    display:inline-block;
+    font-size:11px;
+    font-weight:700;
+    color:#fff;
+    background:var(--base-badge);
+    padding:2px 7px;
+    border-radius:8px;
+    margin-bottom:4px;
+    align-self:flex-start;
+  }
+  .thumb{
+    position:relative;
+    width:100%;
+    height:0;
+    padding:0 0 100% 0;          /* aspect-ratioを使わず、古いブラウザでも正方形になる書き方 */
+    background:#fff;
+    border:1px solid #ece7db;
+    border-radius:2px;
+    overflow:hidden;
+    margin-bottom:5px;
+  }
+  .thumb img{ position:absolute; top:3px; left:3px; width:calc(100% - 6px); height:calc(100% - 6px); object-fit:contain; }
+  .thumb.noimg{
+    background:var(--accent-soft);
+    font-size:9px;
+    color:var(--accent);
+    font-weight:600;
+    text-align:center;
+    padding:4px;
+  }
+  .pname{
+    font-size:13px;
+    font-weight:700;
+    line-height:1.35;
+    margin-bottom:4px;
+    min-height:2.7em;
+  }
+  .attrs{ font-size:12px; color:#2f3a34; line-height:1.45; }
+  .attrs div{ display:flex; justify-content:space-between; gap:3px; }
+  .attrs span.k{ color:#6b746d; flex:0 0 auto; }
+  .attrs span.v{ text-align:right; }
+
+  .intro-card .thumb{ cursor:pointer; }
+
+  .transition-screen{
+    max-width:560px;
+    margin:100px auto;
+    text-align:center;
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:3px;
+    padding:44px 36px;
+    position:relative;
+  }
+  .transition-screen::before{
+    content:"";
+    position:absolute;
+    top:0; left:0; right:0;
+    height:4px;
+    background:var(--accent);
+  }
+  .transition-screen h1{ font-size:19px; margin:0 0 16px; }
+  .transition-screen p{ font-size:14px; line-height:1.9; color:#4b554e; margin:0 0 26px; }
+  .transition-screen button{
+    padding:13px 32px;
+    font-size:14px;
+    font-weight:700;
+    border:none;
+    border-radius:2px;
+    background:var(--accent);
+    color:#fff;
+    cursor:pointer;
+  }
+
+  .loading-screen, .end-screen, .error-screen{
+    max-width:520px;
+    margin:80px auto;
+    text-align:center;
+  }
+  .spinner{
+    width:34px; height:34px;
+    margin:0 auto 22px;
+    border:3px solid var(--line);
+    border-top-color:var(--accent);
+    border-radius:50%;
+    animation:spin 0.9s linear infinite;
+  }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .error-box{
+    color:var(--error);
+    background:#fbeae6;
+    border:1px solid #e6c3ba;
+    padding:14px 16px;
+    border-radius:2px;
+    font-size:13px;
+    text-align:left;
+  }
+  button.retry{
+    margin-top:16px;
+    padding:10px 20px;
+    font-size:13px;
+    font-weight:700;
+    border:none;
+    border-radius:2px;
+    background:var(--accent);
+    color:#fff;
+    cursor:pointer;
+  }
+
+  .fam-screen{ max-width:640px; margin:40px auto; }
+  .fam-card{ background:#fff; border:1px solid var(--line); border-radius:3px; padding:16px; margin-bottom:14px; display:flex; gap:14px; align-items:center; }
+  .fam-card .thumb{ flex:0 0 110px; width:110px; height:110px; padding:0; margin:0; cursor:default; align-self:flex-start; }
+  .fam-body{ flex:1; min-width:0; }
+  .fam-name{ font-size:13px; font-weight:700; margin-bottom:8px; line-height:1.4; }
+  .fam-scale{ display:flex; gap:6px; flex-wrap:wrap; }
+  .fam-scale label{ display:flex; flex-direction:column; align-items:center; font-size:11px; color:#4b554e; cursor:pointer; min-width:44px; }
+  .fam-scale input{ margin:4px 0 2px; }
+  .fam-ends{ display:flex; justify-content:space-between; font-size:10.5px; color:#7a8279; margin-top:4px; }
+  .sat-row{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; padding:9px 0; border-top:1px solid #eef0ec; }
+  .sat-lab{ flex:0 0 118px; font-size:12.5px; font-weight:700; color:#2f3a34; }
+  .sat-row .fam-scale label{ min-width:40px; }
+  .sat-row.off .sat-lab{ color:#9aa39d; font-weight:400; }
+  .sat-na{ font-size:12px; color:#9aa39d; }
+  .rank-box{ margin-top:14px; padding-top:12px; border-top:1px dashed var(--line); }
+  .rank-q{ font-size:12.5px; font-weight:700; color:#2f3a34; line-height:1.55; }
+  .rank-sub{ font-size:11px; color:#7a8279; margin:2px 0 8px; }
+  .rank-chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  button.rank-chip{ position:relative; font-size:12.5px; padding:8px 12px; border:1px solid var(--line); border-radius:3px; background:#fff; color:#2f3a34; cursor:pointer; }
+  button.rank-chip.on{ border-color:var(--accent); background:#eef4ef; font-weight:700; padding-right:46px; }
+  button.rank-chip .rk{ display:none; position:absolute; right:6px; top:50%; transform:translateY(-50%); background:var(--accent); color:#fff; font-size:11px; font-weight:700; padding:2px 7px; border-radius:10px; }
+  button.rank-chip.on .rk{ display:inline-block; }
+  button.rank-chip:disabled{ opacity:.45; cursor:not-allowed; }
+  .rank-now{ font-size:12px; color:var(--accent); font-weight:700; margin-top:8px; min-height:1.4em; }
+  .fam-title{ font-size:17px; font-weight:700; margin:0 0 8px; }
+  .fam-head{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:8px; }
+  .fam-head .fam-name{ margin-bottom:0; }
+  button.recall-btn{ flex:0 0 auto; font-size:12px; font-weight:700; color:var(--accent); background:#fff; border:1px solid var(--accent); border-radius:2px; padding:6px 12px; cursor:pointer; white-space:nowrap; }
+  button.recall-btn:hover{ background:var(--accent-soft); }
+  .recall-overlay{ position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(30,36,32,.55); z-index:100; display:none; align-items:center; justify-content:center; padding:16px; }
+  .recall-overlay.open{ display:flex; }
+  .recall-modal{ background:var(--paper); border-radius:4px; width:100%; max-width:760px; max-height:calc(100vh - 32px); overflow-y:auto; padding:16px 18px 18px; box-shadow:0 8px 30px rgba(0,0,0,.25); }
+  .recall-top{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px; }
+  .recall-top h2{ font-size:16px; margin:0; }
+  button.recall-close{ font-size:13px; font-weight:700; color:#fff; background:var(--accent); border:none; border-radius:2px; padding:7px 16px; cursor:pointer; }
+  .recall-desc{ font-size:12.5px; color:#4b554e; margin:0 0 12px; line-height:1.6; }
+  .recall-grid{ display:flex; flex-wrap:wrap; gap:12px; }
+  .recall-item{ display:flex; flex-direction:column; gap:5px; width:var(--card-w); }
+  .recall-item .cap{ font-size:12px; font-weight:700; color:#4b554e; min-height:2.9em; line-height:1.45; }
+  .recall-item .cap .sub{ display:block; font-weight:400; color:#b0742a; }
+  .recall-item .card{ cursor:default; }
+  .recall-item .card:hover{ border-color:var(--line); transform:none; }
+  .recall-none{ width:var(--card-w); border:1px dashed var(--line); border-radius:3px; padding:14px 8px; font-size:12px; color:#6b746d; text-align:center; background:#fff; }
+  .fam-desc{ font-size:13px; line-height:1.7; color:#4b554e; margin:0 0 16px; }
+  button.primary{ padding:12px 28px; font-size:14px; font-weight:700; border:none; border-radius:2px; background:var(--accent); color:#fff; cursor:pointer; }
+  button.primary:disabled{ background:#b9c3be; cursor:not-allowed; }
+
+  .time-bar-wrap{ position:sticky; top:0; z-index:20; background:var(--paper); margin:-12px -14px 8px; padding:10px 14px 6px; }
+  .time-bar{ height:16px; border-radius:8px; background:#dcd7c8; overflow:hidden; }
+  .time-bar-fill{ height:100%; width:100%; background:var(--accent); border-radius:8px; transition:background .25s; }
+  .time-bar.warn .time-bar-fill{ background:#c0392b; }
+  .time-bar-label{ margin-top:3px; font-size:12px; font-weight:700; color:var(--accent); text-align:right; }
+  .time-bar-wrap:has(.warn) .time-bar-label{ color:#c0392b; }
+</style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <div class="loading-screen">
+      <div class="spinner"></div>
+      <p>読み込んでいます…</p>
+    </div>
+  </div>
+
+<script src="../data/config.js"></script>
+<script src="../data/products.js"></script>
+<script src="../data/products_round2.js"></script>
+<script src="../data/product_levels.js"></script>
+<script src="../data/conjoint_defs.js"></script>
+<script src="../data/conjoint_engine.js"></script>
+<script src="../data/co_design.js"></script>
+<script>
+(function(){
+
+  const CFG = window.EXP_CONFIG;
+  const GAS_URL = CFG.GAS_URL;
+  const BASE_URL = CFG.BASE_URL;
+  // 制限時間：CO_TIME_PER_ITEM_SEC > 0 のとき「提示枚数 × この秒数」（ver3は5。5枚=25秒・10枚=50秒・15枚=75秒・20枚=100秒）。
+  // 未設定のときは従来の固定秒数 CO_TIME_LIMIT_SEC を使う。どちらも 0 なら制限なし(ver2)。
+  const TIME_PER_ITEM_SEC = Number(CFG.CO_TIME_PER_ITEM_SEC) || 0;
+  const TIME_FIXED_SEC = Number(CFG.CO_TIME_LIMIT_SEC) || 0;
+  // 枚数ごとの秒数の指定（CO_TIME_BY_SIZE_SEC = {5:15, 10:20, 15:30, 20:40} のような形）。あれば最優先。
+  const TIME_BY_SIZE = (CFG.CO_TIME_BY_SIZE_SEC && typeof CFG.CO_TIME_BY_SIZE_SEC === 'object') ? CFG.CO_TIME_BY_SIZE_SEC : null;
+  function limitSecFor(n){
+    if(TIME_BY_SIZE && Number(TIME_BY_SIZE[n]) > 0) return Number(TIME_BY_SIZE[n]);
+    return TIME_PER_ITEM_SEC > 0 ? n * TIME_PER_ITEM_SEC : TIME_FIXED_SEC;
+  }
+  // 基準財の確認ページ（ver3）：CO1・CO2の前に、左端に出る「今回の基準の商品」を確認するページを挟む。制限時間はこのページでは動かない。
+  const BASE_CONFIRM = !!CFG.CO_BASE_CONFIRM;
+  const baseConfirmMs = { round1: null, round2: null };
+  const TIME_LIMIT_SEC = TIME_PER_ITEM_SEC > 0 ? TIME_PER_ITEM_SEC : TIME_FIXED_SEC;   // 記録用（GASへ送る設定値）
+
+  const GOOD_LABELS = { yogurt:'ヨーグルト', rice:'お米', wine:'ワイン', chocolate:'チョコレート' };
+
+  // 各財：画像を除く5属性の表示キーとラベル（順番も表示順）。パッケージは画像で表現される。
+  const FIELD_DEFS = {
+    yogurt: [['price','価格'],['volume','内容量'],['expiry','消費期限'],['nutrition','栄養情報'],['calorie','カロリー']],
+    rice: [['price','価格'],['origin','産地'],['volume','内容量'],['harvest','精米時期'],['polish','精米度合い']],
+    wine: [['price','価格'],['origin','ブドウ産地'],['abv','アルコール度数'],['color','色'],['taste','味わい']],
+    chocolate: [['price','価格'],['cacao_percent','カカオ量'],['trait','特定の効果の有無'],['calorie','カロリー'],['fairtrade','フェアトレード']]
+  };
+  const SIZES = window.CODesign.SIZES;
+
+  // ---- パラメータ取得 ----
+  const urlParams = new URLSearchParams(window.location.search);
+  function getParam(key){
+    return urlParams.get(key) || sessionStorage.getItem('experiment_' + key) || '';
+  }
+  const id = getParam('id');
+  const group = getParam('group');
+  const good1 = getParam('good1');
+  const good2 = getParam('good2');
+  const current = getParam('current') || '1';
+  const gender = getParam('gender');
+  const age = getParam('age');
+  const good = urlParams.get('good') || (current === '1' ? good1 : good2);
+
+  function parseLU(){
+    let raw = urlParams.get('lu');
+    if(!raw){ try{ raw = sessionStorage.getItem('experiment_lu_' + good); }catch(e){} }
+    if(!raw) return null;
+    try{ return JSON.parse(raw); }catch(e){ return null; }
+  }
+  const lu = parseLU();
+
+  try{
+    sessionStorage.setItem('experiment_id', id);
+    sessionStorage.setItem('experiment_group', group);
+    sessionStorage.setItem('experiment_good1', good1);
+    sessionStorage.setItem('experiment_good2', good2);
+    sessionStorage.setItem('experiment_current', current);
+    sessionStorage.setItem('experiment_gender', gender);
+    sessionStorage.setItem('experiment_age', age);
+    if(lu) sessionStorage.setItem('experiment_lu_' + good, JSON.stringify(lu));
+  }catch(e){}
+
+  const app = document.getElementById('app');
+
+  // GASのコールドスタート対策
+  try{ fetch(GAS_URL, { method: 'GET', mode: 'no-cors' }).catch(function(){}); }catch(e){}
+
+  function escapeHtml(s){
+    return String(s).replace(/[&<>"']/g, function(c){
+      return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c];
+    });
+  }
+
+  function fail(msg, retryFn){
+    const retryHtml = retryFn
+      ? '<button class="retry" id="retryActionBtn">再送信する</button>'
+      : '<button class="retry" onclick="location.reload()">再読み込み</button>';
+    app.innerHTML = '<div class="error-screen"><div class="error-box">' + msg + '</div>' + retryHtml + '</div>';
+    if(retryFn) document.getElementById('retryActionBtn').addEventListener('click', retryFn);
+  }
+
+  const DEF = window.CONJOINT_DEFS && window.CONJOINT_DEFS[good];
+  if(!id || !good || !DEF || !window.PRODUCTS || !window.PRODUCTS[good]){
+    fail('必要な情報が読み込めませんでした。最初のページからやり直してください。');
+    return;
+  }
+  if(!window.PRODUCTS_ROUND2 || !window.PRODUCTS_ROUND2[good] || !window.PRODUCT_LEVELS || !window.PRODUCT_LEVELS[good]){
+    fail('実験用データ（products_round2.js / product_levels.js）が読み込めませんでした。<br>サーバーに data フォルダが正しくアップロードされているか確認してください。');
+    return;
+  }
+  if(!lu || DEF.attrs.some(function(a){ return !lu[a]; })){
+    fail('必要な情報（コンジョイントの結果）が読み込めませんでした。最初のページからやり直してください。');
+    return;
+  }
+
+  const goodLabel = GOOD_LABELS[good];
+  const fieldDefs = FIELD_DEFS[good];
+  const pool = window.CODesign.buildPool(good, window.PRODUCTS[good], window.PRODUCTS_ROUND2[good], window.PRODUCT_LEVELS[good]);
+  const setup = window.CODesign.setup(good, DEF, lu, pool);
+  if(!setup || !setup.sq){
+    fail('基準となる商品を決められませんでした。最初のページからやり直してください。');
+    return;
+  }
+  const A0 = setup.A;   // プール内で効用が最大の商品（SQ選定の基準）。スライドごとのAは setup.As
+  const SQ = setup.sq.sq;
+  const sqOverrides = window.CODesign.modsToOverrides(DEF, setup.sq.mods);   // 基準財の表示上書き（ステップ2のときだけ）
+
+  // ---- 表示 ----
+  function formatValue(key, val){
+    if(val === null || val === undefined) return '';
+    if(key === 'price' && typeof val === 'number') return '¥' + val.toLocaleString('ja-JP');
+    if(key === 'abv' && typeof val === 'number') return val + '%';
+    if(key === 'cacao_percent' && typeof val === 'number') return val + '%';
+    if(key === 'calorie' && typeof val === 'number') return val + 'kcal';
+    if(key === 'volume' && typeof val === 'number') return val + (good === 'rice' ? 'kg' : 'g');
+    if(key === 'expiry' && typeof val === 'number') return '製造から' + val + '日';
+    return val;
+  }
+
+  function buildCard(product, opts){
+    const el = document.createElement('div');
+    el.className = 'card' + (opts.isBase ? ' base' : '');
+    el.dataset.id = String(product.id);
+    let inner = '';
+    if(opts.isBase) inner += '<span class="badge">今回の基準の商品</span>';
+    inner += '<div class="thumb"><img src="../images/' + product.image + '" alt="' + escapeHtml(product.name) + '"></div>';
+    inner += '<div class="pname">' + escapeHtml(product.name) + '</div>';
+    inner += '<div class="attrs">';
+    fieldDefs.forEach(function(pair){
+      const key = pair[0], label = pair[1];
+      let val = product.attrs[key];
+      if(opts.overrides && Object.prototype.hasOwnProperty.call(opts.overrides, key)) val = opts.overrides[key];
+      inner += '<div><span class="k">' + label + '</span><span class="v">' + escapeHtml(formatValue(key, val)) + '</span></div>';
+    });
+    inner += '</div>';
+    el.innerHTML = inner;
+    return el;
+  }
+
+  // ---- ver3：制限時間（TIME_LIMIT_SEC > 0 のときだけ有効）。画面上部のバーが時間とともに減り、残り10秒以下で赤くなる ----
+  function startCountdown(seconds, onTimeout){
+    const total = seconds * 1000, t0 = Date.now();
+    const bar = document.getElementById('timeBar');
+    const fill = document.getElementById('timeFill');
+    const label = document.getElementById('timeLabel');
+    let done = false, intervalId = null;
+    function render(){
+      const rem = Math.max(0, total - (Date.now() - t0));
+      fill.style.width = (rem / total * 100) + '%';
+      bar.classList.toggle('warn', rem <= 10000);
+      label.textContent = '残り ' + Math.ceil(rem / 1000) + ' 秒（制限時間 ' + seconds + ' 秒）';
+      if(rem <= 0) finish();
+    }
+    function finish(){
+      if(done) return;
+      done = true;
+      clearInterval(intervalId);
+      onTimeout();
+    }
+    render();
+    if(!done) intervalId = setInterval(render, 100);
+    return { clear: function(){ if(done) return; done = true; clearInterval(intervalId); } };
+  }
+  function showTimeoutOverlay(callback){
+    const overlay = document.createElement('div');
+    overlay.className = 'timeout-overlay';
+    overlay.innerHTML = '<div class="timeout-box">時間切れです</div>';
+    document.body.appendChild(overlay);
+    setTimeout(function(){ overlay.remove(); callback(); }, 1200);
+  }
+
+  // ---- 状態 ----
+  const TOTAL_STEPS = SIZES.length * 2;
+  let phase = 'round1';
+  let remaining1 = [], remaining2 = [];
+  const records = [];   // 各スライドの記録
+  const choiceLog = [];   // 最後のページの「選んだ財を確認する」用（何を選んだか）
+  const recallViews = { round1: 0, round2: 0 };   // 「選んだ財を確認する」を開いた回数（記録用）
+  let slideNo = 0;      // 何枚目のスライドか（0始まり）。Aは提示数ごとに決まる（CO1・CO2で共通）
+
+  function currentStepNo(){
+    if(phase === 'round1') return 1 + (SIZES.length - remaining1.length);
+    return 1 + SIZES.length + (SIZES.length - remaining2.length);
+  }
+
+  function nextSlide(){
+    if(phase === 'round1'){
+      if(remaining1.length === 0){
+        phase = 'round2';
+        remaining2 = window.CODesign.shuffle(SIZES);
+        renderRoundTransition();
+        return;
+      }
+      renderSlide(1, remaining1.shift());
+    } else {
+      if(remaining2.length === 0){ renderFamiliarity(); return; }
+      renderSlide(2, remaining2.shift());
+    }
+  }
+
+  // 基準財の確認ページ：このあとの画面で左端に出る基準の商品を、制限時間なしで確認してもらう。ボタンを押すと実験画面へ進む。
+  function renderBaseConfirm(round, next){
+    const t0 = Date.now();
+    const intro = (round === 2)
+      ? '<h1>ここまでで1回目の実験が終わりました</h1><p>ここからは条件を変えて、2回目の実験に入ります。<br>始める前に、2回目も基準となる商品をご確認ください。</p>'
+      : '<h1>実験の前に、基準の商品をご確認ください</h1><p>次の画面から、' + goodLabel + 'を比較して選んでいただきます。</p>';
+    app.innerHTML =
+      '<div class="transition-screen" style="max-width:520px;">' +
+        intro +
+        '<p style="margin-bottom:14px;"><b>これが「今回の基準の商品」です。</b>この後の画面では、この商品が画面の一番左に表示されます。<br>内容をよく見て覚えてから、下のボタンを押してください。<br>（この画面には時間制限はありません。ボタンを押すと、すぐに実験の画面に進みます）</p>' +
+        '<div id="baseConfirmCard" style="display:flex;justify-content:center;text-align:left;margin:0 auto 22px;"></div>' +
+        '<button id="baseConfirmBtn">確認しました（実験を始める）</button>' +
+      '</div>';
+    const bc = buildCard(SQ, { isBase:true, overrides:sqOverrides });
+    bc.style.width = '240px'; bc.style.cursor = 'default';
+    document.getElementById('baseConfirmCard').appendChild(bc);
+    document.getElementById('baseConfirmBtn').addEventListener('click', function(){
+      baseConfirmMs['round' + round] = Date.now() - t0;
+      next();
+    });
+  }
+
+  function renderRoundTransition(){
+    if(BASE_CONFIRM){ renderBaseConfirm(2, nextSlide); return; }
+    app.innerHTML =
+      '<div class="transition-screen">' +
+        '<h1>ここまでで1回目の実験が終わりました</h1>' +
+        '<p>ここからは条件を変えて、2回目の実験に入ります。<br>先ほどと同じように、' + goodLabel + 'を比較して選んでいただきます。</p>' +
+        '<button id="toRound2Btn">2回目の実験を始める</button>' +
+      '</div>';
+    document.getElementById('toRound2Btn').addEventListener('click', nextSlide);
+  }
+
+  function chosenTypeOf(item){
+    if(!item) return '基準財';
+    if(item.isA) return 'A';
+    if(item.isAprime) return 'Aprime';
+    return 'その他';
+  }
+
+  function renderSlide(round, size){
+    const slideIdx = slideNo++;
+    const slide = window.CODesign.composeSlide(DEF, lu, pool, setup, round, size, undefined, slideIdx);
+    const aInfo = slide.aInfo;   // このスライドのA（順位・効用つき）
+    const items = slide.items;
+    const t0 = Date.now();
+    const limitSec = limitSecFor(size);   // このスライドの制限時間（秒）。0 = 制限なし
+
+    let html = '';
+    if(limitSec > 0){
+      html += '<div class="time-bar-wrap"><div class="time-bar" id="timeBar"><div class="time-bar-fill" id="timeFill"></div></div>' +
+              '<div class="time-bar-label" id="timeLabel"></div></div>';
+    }
+    html += '<div class="top"><span class="eyebrow">SITE 4 / ' + goodLabel + '（' + round + '回目）</span>' +
+            '<span class="progress">STEP ' + currentStepNo() + ' / ' + TOTAL_STEPS + '（候補' + size + '個）</span></div>';
+    html += '<h1>今回選ぶなら、どちらにしますか？</h1>';
+    html += '<p class="desc">左側は今回の基準となる商品です。右側をスクロールして他の候補と見比べ、気になったものをクリックしてください。左側をクリックすれば、基準の商品を選んだことになります。' +
+            (limitSec > 0 ? '<b>制限時間は' + limitSec + '秒です。</b>' : '') + '</p>';
+    html += '<div class="slide-layout"><div class="base-panel" id="basePanel"></div>' +
+            '<div class="candidates-panel"><div class="grid" id="slideGrid"></div></div></div>';
+    app.innerHTML = html;
+
+    const basePanel = document.getElementById('basePanel');
+    const grid = document.getElementById('slideGrid');
+    basePanel.appendChild(buildCard(SQ, { isBase:true, overrides:sqOverrides }));
+    items.forEach(function(it){
+      grid.appendChild(buildCard(it.p, { isBase:false, overrides:it.overrides }));
+    });
+    // 視線計測のため、基準財を含む全カードの高さを最も高いカードに合わせる（大きさのばらつきをなくす）
+    (function(){
+      const cards = Array.from(document.querySelectorAll('#basePanel .card, #slideGrid .card'));
+      let h = 0;
+      cards.forEach(function(c){ h = Math.max(h, c.offsetHeight); });
+      cards.forEach(function(c){ c.style.height = h + 'px'; });
+    })();
+
+    let answered = false, timer = null;
+
+    function commit(clickedId, timedOut){
+      const rt = Date.now() - t0;
+      let chosen = null, kept = false, type;
+      if(timedOut){ type = '時間切れ'; }
+      else if(String(clickedId) === String(SQ.id) && !items.some(function(x){ return String(x.p.id) === String(clickedId); })){
+        kept = true; type = '基準財';
+      } else {
+        chosen = items.filter(function(x){ return String(x.p.id) === String(clickedId); })[0];
+        type = chosenTypeOf(chosen);
+      }
+      // 選んだ商品の推定効用（画面に出ていた内容での効用。基準財を選んだ場合は基準財の効用）。時間切れは null
+      let chosenU = null;
+      if(!timedOut){ chosenU = kept ? setup.sq.u : (chosen && chosen.u !== undefined ? chosen.u : null); }
+      records.push({
+        round: round, size: size, rtMs: (limitSec > 0 ? rt : null), limitSec: limitSec, timedOut: !!timedOut, kept: kept,
+        chosenU: chosenU,
+        chosenNorm: chosenU === null ? null : (chosenU - setup.ev.min) / setup.ev.span,
+        chosenId: timedOut ? null : String(clickedId),
+        chosenName: timedOut ? '(回答なし/時間切れ)' : (kept ? SQ.name : (chosen ? chosen.p.name : '')),
+        chosenType: type,
+        presentedIds: items.map(function(x){ return String(x.p.id); }),
+        aPos: items.findIndex(function(x){ return x.isA; }) + 1,
+        aId: String(aInfo.p.id), aName: aInfo.p.name, aRank: aInfo.rank,
+        aNorm: setup.ev.byId[String(aInfo.p.id)].norm, aU: aInfo.u,
+        borrowedIds: slide.borrowedIds,
+        aprimeExpected: round === 2 ? window.CODesign.APRIME_COUNT[size] : 0,
+        aprimeShort: (round === 2 && items.filter(function(x){ return x.isAprime; }).length < window.CODesign.APRIME_COUNT[size]) ? 1 : 0,
+        aprimeIds: items.filter(function(x){ return x.isAprime; }).map(function(x){ return String(x.p.id); }),
+        aprimeFallbackIds: items.filter(function(x){ return x.isAprime && x.apOk === false; }).map(function(x){ return String(x.p.id); }),
+        aprimeModified: items.filter(function(x){ return x.isAprime && x.apMods; }).map(function(x){
+          return String(x.p.id) + ':' + Object.keys(x.apMods).map(function(a){
+            return (DEF.attrLabels[a] || a) + '=' + ((DEF.dispLabels && DEF.dispLabels[a]) || DEF.labels[a])[x.apMods[a]];
+          }).join('+');
+        })
+      });
+      choiceLog.push({ round: round, size: size, timedOut: !!timedOut, kept: kept,
+        product: timedOut ? null : (kept ? SQ : (chosen ? chosen.p : null)),
+        overrides: timedOut ? null : (kept ? sqOverrides : (chosen ? chosen.overrides : null)) });
+      nextSlide();
+    }
+
+    const clickable = Array.from(basePanel.children).concat(Array.from(grid.children));
+    clickable.forEach(function(cardEl){
+      cardEl.addEventListener('click', function(){
+        if(answered) return;
+        answered = true;
+        if(timer) timer.clear();
+        commit(cardEl.dataset.id, false);
+      });
+    });
+
+    if(limitSec > 0){
+      timer = startCountdown(limitSec, function(){
+        if(answered) return;
+        answered = true;
+        showTimeoutOverlay(function(){ commit(null, true); });
+      });
+    }
+  }
+
+  // ============================================================
+  // 親近感（馴染み）の質問：基準財について、5段階
+  // ============================================================
+  const famAnswers = {};
+  const satAnswers = { r1: {}, r2: {} };   // 満足度：回ごと・候補の数(5/10/15/20)ごと（7段階）
+  const rankAnswers = { r1: [], r2: [] };   // 選ぶとき重視した点（属性キー。タップした順＝重視順、最大3つ）
+  const RANK_MAX = 3;
+
+  // 「選んだ財を確認する」：その回の実験で、候補の数(5/10/15/20)ごとに選んだ商品を、画像と情報つきで出す
+  function closeRecall(){
+    const ov = document.getElementById('recallOverlay');
+    if(ov) ov.classList.remove('open');
+  }
+  function openRecall(round){
+    recallViews['round' + round] += 1;
+    let ov = document.getElementById('recallOverlay');
+    if(!ov){
+      ov = document.createElement('div');
+      ov.id = 'recallOverlay';
+      ov.className = 'recall-overlay';
+      document.body.appendChild(ov);
+      ov.addEventListener('click', function(e){ if(e.target === ov) closeRecall(); });
+      document.addEventListener('keydown', function(e){ if(e.key === 'Escape') closeRecall(); });
+    }
+    ov.innerHTML = '<div class="recall-modal"><div class="recall-top"><h2>' + round + '回目の実験で選んだ' + goodLabel + '</h2>' +
+      '<button type="button" class="recall-close" id="recallClose">閉じる</button></div>' +
+      '<p class="recall-desc">候補の数ごとに、そのとき選んだ商品です。</p><div class="recall-grid" id="recallGrid"></div></div>';
+    const grid = document.getElementById('recallGrid');
+    SIZES.slice().sort(function(a, b){ return a - b; }).forEach(function(size){
+      const rec = choiceLog.filter(function(x){ return x.round === round && x.size === size; })[0];
+      const item = document.createElement('div');
+      item.className = 'recall-item';
+      const cap = document.createElement('div');
+      cap.className = 'cap';
+      cap.textContent = '候補' + size + '個のとき';
+      if(rec && rec.kept){ const sub = document.createElement('span'); sub.className = 'sub'; sub.textContent = '基準の商品を選びました'; cap.appendChild(sub); }
+      item.appendChild(cap);
+      if(rec && rec.product){
+        item.appendChild(buildCard(rec.product, { isBase:false, overrides:rec.overrides }));
+      } else {
+        const none = document.createElement('div');
+        none.className = 'recall-none';
+        none.textContent = '選択なし（時間切れ）';
+        item.appendChild(none);
+      }
+      grid.appendChild(item);
+    });
+    document.getElementById('recallClose').addEventListener('click', closeRecall);
+    ov.classList.add('open');
+    // カードの高さをそろえる
+    const cards = Array.from(grid.querySelectorAll('.card'));
+    let h = 0;
+    cards.forEach(function(c){ h = Math.max(h, c.offsetHeight); });
+    cards.forEach(function(c){ c.style.height = h + 'px'; });
+  }
+  function renderFamiliarity(){
+    const order = [ {key:'SQ', p:SQ} ];
+    famAnswers._order = 'SQ';
+    let html = '<div class="fam-screen">' +
+      '<h1 class="fam-title">最後に、商品についてお伺いします</h1>' +
+      '<h2 style="font-size:1.05rem;margin:18px 0 6px;">1. 選んだ商品への満足度</h2>' +
+      '<p class="fam-desc">候補の数（' + SIZES.slice().sort(function(a, b){ return a - b; }).join('・') + '個）ごとに、そのとき選んだ' + goodLabel + 'にどのくらい満足していますか。1回目・2回目それぞれについてお答えください。</p>' +
+      [ {k:'r1', t:'1回目の実験で選んだ商品への満足度'}, {k:'r2', t:'2回目の実験で選んだ商品への満足度'} ].map(function(q){
+        let h = '<div class="fam-card"><div class="fam-body"><div class="fam-head"><div class="fam-name">' + q.t + '</div>' +
+          '<button type="button" class="recall-btn" data-round="' + (q.k === 'r1' ? 1 : 2) + '">選んだ財を確認する</button></div>' +
+          '<div class="fam-ends" style="margin:0 0 4px;"><span>1：まったく満足していない</span><span>7：とても満足している</span></div>';
+        SIZES.slice().sort(function(a, b){ return a - b; }).forEach(function(size){
+          const rec = choiceLog.filter(function(x){ return x.round === (q.k === 'r1' ? 1 : 2) && x.size === size; })[0];
+          const na = !!(rec && rec.timedOut);   // 時間切れで選べなかった候補数は満足度を聞かない
+          h += '<div class="sat-row' + (na ? ' off' : '') + '" data-r="' + q.k + '" data-size="' + size + '"><div class="sat-lab">候補' + size + '個のとき</div>';
+          if(na){ h += '<div class="sat-na">時間切れのため回答不要</div>'; }
+          else {
+            h += '<div class="fam-scale">';
+            for(let n = 1; n <= 7; n++){ h += '<label><input type="radio" name="sat_' + q.k + '_' + size + '" value="' + n + '"><span>' + n + '</span></label>'; }
+            h += '</div>';
+          }
+          h += '</div>';
+        });
+        h += '<div style="height:2px;"></div>';
+        h += '<div class="rank-box" data-rk="' + q.k + '"><div class="rank-q">この商品を選ぶとき、何を重視しましたか。</div>' +
+             '<div class="rank-sub">重視した項目を、重視した順に最大' + RANK_MAX + 'つまでタップしてください（もう一度タップすると取り消せます）。</div><div class="rank-chips">';
+        DEF.attrs.forEach(function(a){
+          h += '<button type="button" class="rank-chip" data-attr="' + a + '">' + escapeHtml(DEF.attrLabels[a]) + '<span class="rk"></span></button>';
+        });
+        return h + '</div><div class="rank-now"></div></div></div></div>';
+      }).join('') +
+      '<h2 style="font-size:1.05rem;margin:22px 0 6px;">2. 基準の商品への馴染み</h2>' +
+      '<p class="fam-desc">これまでの実験で基準として表示されていた次の商品について、ふだんどのくらい馴染みがあるかをお答えください（見たことがある、買ったことがある、よく知っている、など）。</p>';
+    order.forEach(function(x, idx){
+      html += '<div class="fam-card"><div class="thumb"><img src="../images/' + x.p.image + '" alt=""></div>' +
+        '<div class="fam-body"><div class="fam-name">' + escapeHtml(x.p.name) + '</div>' +
+        '<div class="fam-scale">';
+      for(let n = 1; n <= 5; n++){
+        html += '<label><input type="radio" name="fam_' + x.key + '" value="' + n + '"><span>' + n + '</span></label>';
+      }
+      html += '</div><div class="fam-ends"><span>1：まったく馴染みがない</span><span>5：とても馴染みがある</span></div></div></div>';
+    });
+    html += '<div style="text-align:center;margin-top:18px;"><button class="primary" id="famSubmit" disabled>回答を送信して次へ</button></div></div>';
+    app.innerHTML = html;
+    Array.from(document.querySelectorAll('.recall-btn')).forEach(function(b){
+      b.addEventListener('click', function(){ openRecall(Number(b.dataset.round)); });
+    });
+    const btn = document.getElementById('famSubmit');
+    function renderRank(k){
+      const box = document.querySelector('.rank-box[data-rk="' + k + '"]');
+      const sel = rankAnswers[k];
+      Array.from(box.querySelectorAll('.rank-chip')).forEach(function(c){
+        const pos = sel.indexOf(c.dataset.attr);
+        c.classList.toggle('on', pos >= 0);
+        c.querySelector('.rk').textContent = pos >= 0 ? (pos + 1) + '位' : '';
+        c.disabled = pos < 0 && sel.length >= RANK_MAX;
+      });
+      box.querySelector('.rank-now').textContent = sel.length ? ('重視した順：' + sel.map(function(a, i){ return (i + 1) + '位 ' + DEF.attrLabels[a]; }).join(' → ')) : '';
+    }
+    Array.from(document.querySelectorAll('.rank-box')).forEach(function(box){
+      const k = box.dataset.rk;
+      Array.from(box.querySelectorAll('.rank-chip')).forEach(function(c){
+        c.addEventListener('click', function(){
+          const sel = rankAnswers[k], pos = sel.indexOf(c.dataset.attr);
+          if(pos >= 0){ sel.splice(pos, 1); }          // 取り消し（後ろの順位は繰り上がる）
+          else if(sel.length < RANK_MAX){ sel.push(c.dataset.attr); }
+          renderRank(k); update();
+        });
+      });
+      renderRank(k);
+    });
+    function update(){
+      ['SQ'].forEach(function(k){
+        const el = document.querySelector('input[name="fam_' + k + '"]:checked');
+        famAnswers[k] = el ? Number(el.value) : null;
+      });
+      let satOk = true;
+      ['r1','r2'].forEach(function(k){
+        SIZES.forEach(function(size){
+          const row = document.querySelector('.sat-row[data-r="' + k + '"][data-size="' + size + '"]');
+          if(!row || row.classList.contains('off')){ satAnswers[k][size] = null; return; }   // 時間切れは回答なし
+          const el = document.querySelector('input[name="sat_' + k + '_' + size + '"]:checked');
+          satAnswers[k][size] = el ? Number(el.value) : null;
+          if(satAnswers[k][size] == null) satOk = false;
+        });
+      });
+      btn.disabled = !(famAnswers.SQ && satOk && rankAnswers.r1.length >= 1 && rankAnswers.r2.length >= 1);
+    }
+    Array.from(document.querySelectorAll('.fam-scale input')).forEach(function(inp){ inp.addEventListener('change', update); });
+    btn.addEventListener('click', function(){ update(); if(!btn.disabled) submitResults(); });
+  }
+
+  // ============================================================
+  // 送信 & 次のステップへ
+  // ============================================================
+  function labelOf(attr){ return DEF.attrLabels[attr]; }
+
+  function submitResults(){
+    const payload = {
+      action: 'submitCO', schema: 2, id: id, good: good,
+      levelVersion: window.CONJOINT_VERSION, timeLimitSec: (TIME_BY_SIZE ? Object.keys(TIME_BY_SIZE).sort(function(a,b){return a-b;}).map(function(k){return TIME_BY_SIZE[k];}).join('/') + '秒（' + Object.keys(TIME_BY_SIZE).sort(function(a,b){return a-b;}).join('/') + '枚）' : (TIME_PER_ITEM_SEC > 0 ? TIME_PER_ITEM_SEC + '秒×提示枚数' : TIME_FIXED_SEC)),
+      top2: setup.top2, top2Labels: setup.top2.map(labelOf),
+      poolSize: pool.length,
+      A: { id: String(A0.id), name: A0.name, round: A0.round, norm: setup.ev.byId[String(A0.id)].norm, u: setup.ev.byId[String(A0.id)].u },   // プール内の最適財(1位)
+      aList: setup.As.map(function(x, k){ return { size: SIZES[k], id: String(x.p.id), name: x.p.name, rank: x.rank, norm: x.norm, u: x.u }; }),   // 提示数(5/10/15/20)ごとのA（CO1・CO2で共通）
+      SQ: {
+        id: String(SQ.id), name: SQ.name, round: SQ.round, step: setup.sq.step,
+        mods: Object.keys(setup.sq.mods).map(function(a){ return labelOf(a) + '→' + DEF.labels[a][setup.sq.mods[a]]; }),
+        modCount: Object.keys(setup.sq.mods).length,
+        top2Match: setup.sq.top2Match, top2MatchedAttrs: (setup.sq.top2MatchedAttrs || []).map(labelOf),   // 重要2項目のうちA0と一致した数(0〜2)・属性
+        norm: setup.sq.norm, u: setup.sq.u, rank: setup.sq.rank, gapRaw: setup.sq.gapRaw, gapNorm: setup.sq.gapNorm
+      },
+      aValues: DEF.attrs.map(function(a){ return labelOf(a) + ':' + (DEF.coding[a] === 'linear' ? A0.v[a] : (A0.v[a] >= 0 ? DEF.labels[a][A0.v[a]] : '水準外')); }),
+      reserveIds: setup.reserve.map(function(p){ return String(p.id); }),
+      slides: records,
+      familiarity: { SQ: famAnswers.SQ, order: famAnswers._order },
+      satisfaction: { round1: satAnswers.r1, round2: satAnswers.r2 },   // 7段階（高いほど満足）。{ 候補の数(5/10/15/20): 点数 }（時間切れの候補数は null）
+      priority: {   // 選ぶとき重視した点（タップ順＝1位,2位,3位。項目名）
+        round1: rankAnswers.r1.map(labelOf), round2: rankAnswers.r2.map(labelOf),
+        round1Keys: rankAnswers.r1.slice(), round2Keys: rankAnswers.r2.slice()
+      },
+      recallViews: { round1: recallViews.round1, round2: recallViews.round2 },   // 「選んだ財を確認する」を開いた回数
+      baseConfirmMs: { round1: baseConfirmMs.round1, round2: baseConfirmMs.round2 }   // 基準財の確認ページに滞在した時間(ms)。ページなしのときは null
+    };
+    try{ sessionStorage.setItem('experiment_pendingCO_' + good, JSON.stringify(payload)); }catch(e){}
+    sendCOPayload(payload);
+  }
+
+  // 通信エラー・サーバーエラーいずれの場合も 1,2,4,8,16秒間隔で最大5回自動リトライする
+  const CO_RETRY_DELAYS_MS = [1000, 2000, 4000, 8000, 16000];
+
+  function sendCOPayload(payload, attempt){
+    attempt = attempt || 0;
+    const attemptLabel = attempt > 0 ? '（自動再送信 ' + attempt + '/' + CO_RETRY_DELAYS_MS.length + ' 回目…）' : '';
+    app.innerHTML = '<div class="loading-screen"><div class="spinner"></div><p>結果を記録しています…' + attemptLabel + '</p></div>';
+
+    fetch(GAS_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
+      .then(function(res){
+        return res.text().then(function(text){
+          let parsed;
+          try{ parsed = JSON.parse(text); }
+          catch(e){ throw new Error('サーバーから予期しない応答（HTTP ' + res.status + '）: ' + text.slice(0, 200)); }
+          return parsed;
+        });
+      })
+      .then(function(data){
+        if(data.status !== 'ok'){ retryOrFail(payload, attempt, (data.message || '記録に失敗しました。')); return; }
+        try{ sessionStorage.removeItem('experiment_pendingCO_' + good); }catch(e){}
+        goToNext();
+      })
+      .catch(function(err){ retryOrFail(payload, attempt, '通信エラーが発生しました：' + err.message); });
+  }
+
+  function retryOrFail(payload, attempt, message){
+    if(attempt < CO_RETRY_DELAYS_MS.length){
+      const delay = CO_RETRY_DELAYS_MS[attempt];
+      app.innerHTML = '<div class="loading-screen"><div class="spinner"></div><p>' + escapeHtml(message) +
+        '<br>' + Math.round(delay / 1000) + '秒後に自動で再送信します…</p></div>';
+      setTimeout(function(){ sendCOPayload(payload, attempt + 1); }, delay);
+      return;
+    }
+    fail(escapeHtml(message) + '<br>回答データは保存されているので、再送信できます。', function(){ sendCOPayload(payload, 0); });
+  }
+
+  function goToNext(){
+    const query = new URLSearchParams({ id:id, group:group, good1:good1, good2:good2, current:current, gender:gender, age:age });
+    const target = (current === '1') ? good1 : good2;
+    window.location.href = BASE_URL + 'site5/' + target + '.html?' + query.toString();
+  }
+
+  // ---- 開始 ----
+  function startExperiment(){
+    remaining1 = window.CODesign.shuffle(SIZES);
+    if(BASE_CONFIRM){ renderBaseConfirm(1, nextSlide); } else { nextSlide(); }
+  }
+
+  // 直前のセッションで送信に失敗した回答が残っていれば、まずそれを再送信する
+  let pendingRaw = null;
+  try{ pendingRaw = sessionStorage.getItem('experiment_pendingCO_' + good); }catch(e){}
+  if(pendingRaw){
+    try{
+      const pendingPayload = JSON.parse(pendingRaw);
+      app.innerHTML = '<div class="loading-screen"><div class="spinner"></div><p>前回未送信だった回答が見つかりました。送信しています…</p></div>';
+      sendCOPayload(pendingPayload);
+    }catch(e){
+      try{ sessionStorage.removeItem('experiment_pendingCO_' + good); }catch(e2){}
+      startExperiment();
+    }
+  } else {
+    startExperiment();
+  }
+
+})();
+</script>
+</body>
+</html>
