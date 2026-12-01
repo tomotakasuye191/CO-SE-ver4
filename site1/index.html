@@ -193,6 +193,22 @@
     border-top:1px solid var(--line);
     padding-top:16px;
   }
+
+  #flowCard{ max-width:720px; }
+  .step{ display:none; }
+  .step.active{ display:block; }
+  .dots{ display:flex; gap:6px; margin:0 0 18px; }
+  .dots span{ flex:1; height:5px; background:var(--line); border-radius:3px; }
+  .dots span.on{ background:var(--accent); }
+  .step-no{ font-size:12px; font-weight:700; color:var(--accent); letter-spacing:.08em; margin-bottom:6px; }
+  .explain-img{ width:100%; height:auto; border:1px solid var(--line); border-radius:4px; margin:6px 0 18px; display:block; }
+  .point-list{ margin:0 0 18px; padding-left:0; list-style:none; font-size:14px; line-height:1.8; }
+  .point-list li{ padding:8px 12px; border-radius:4px; background:var(--accent-soft); margin-bottom:8px; }
+  .point-list li.warn{ background:#fbeae6; color:#7a3325; }
+  .point-list li.key{ background:#fff3d6; border:1px solid #ecd28f; }
+  .nav-row{ display:flex; gap:10px; margin-top:8px; }
+  .nav-row button{ margin-top:16px; }
+  button.sub{ background:#fff; color:var(--accent); border:1px solid var(--accent); width:35%; }
 </style>
 </head>
 <body>
@@ -246,21 +262,57 @@
   </div>
 
   <div class="card" id="flowCard" style="display:none;">
-    <div class="eyebrow">実験の流れ</div>
-    <h1>これから行っていただく実験について</h1>
+    <div class="eyebrow">実験の説明</div>
+    <div class="dots" id="dots"><span></span><span></span><span></span><span></span></div>
 
-    <ol class="flow-steps">
-      <li><b>アンケート</b>：商品を選ぶ際に何を重視するかを判定する質問にお答えいただきます。</li>
-      <li><b>商品選択の実験</b>：2種類の商品について、実際に商品を選んでいただく実験を1セット4回、それを2財について行っていただきます。</li>
-      <li><b>最後に簡単なクイズ</b>：2種類の商品それぞれについて、知識を問う簡単なクイズにお答えいただきます。</li>
-    </ol>
-
-    <div class="notice-box">
-      <b>ご注意</b><br>
-      本実験で提示する商品は、実際に市場に出回っている商品を参考にしていますが、価格や成分などの数値は<b>必ずしも現実の値と一致するものではありません</b>。あらかじめご了承の上、ご回答ください。
+    <div class="step active" data-step="0">
+      <h1>実験は2種類あります</h1>
+      <ol class="flow-steps">
+        <li><b>実験①：3つの中から1つを選ぶ</b>（17問）</li>
+        <li><b>実験②：基準の商品と見比べて選ぶ</b></li>
+        <li>最後に、商品についての簡単なクイズ</li>
+      </ol>
+      <p class="desc" style="margin-bottom:0;">次のページから、それぞれの実験を画面例つきで説明します。</p>
     </div>
 
-    <button type="button" id="flowNextBtn">実験を始める</button>
+    <div class="step" data-step="1">
+      <div class="step-no">実験①</div>
+      <h1>3つの中から1つを選びます</h1>
+      <a href="img/explain_conjoint.jpg" target="_blank" rel="noopener"><img class="explain-img" src="img/explain_conjoint.jpg" alt="実験①の画面例" style="margin-bottom:4px;"></a><div class="hint" style="margin:0 0 16px;">画像をタップすると拡大します</div>
+      <ul class="point-list">
+        <li>このような画面が<b>全部で17問</b>あります。</li>
+        <li class="key"><b>時間制限はありません。</b>商品の見た目や数字を見て、ご自身が選びたいものを選んでください。</li>
+      </ul>
+    </div>
+
+    <div class="step" data-step="2">
+      <div class="step-no">実験②</div>
+      <h1>基準の商品と見比べて選びます</h1>
+      <a href="img/explain_co.jpg" target="_blank" rel="noopener"><img class="explain-img" src="img/explain_co.jpg" alt="実験②の画面例" style="margin-bottom:4px;"></a><div class="hint" style="margin:0 0 16px;">画像をタップすると拡大します</div>
+      <ul class="point-list">
+        <li><b>① いちばん左の商品</b>は、必ず「今回の基準の商品」として表示されます。<b>いつも買っている商品</b>だと思ってください。</li>
+        <li><b>② 右側の商品</b>と見比べて、基準の商品より欲しいものがあれば、それを選んでください。</li>
+        <li class="key">欲しいものがなかったり、右側から選ぶのが面倒になったりしたら、<b>いちばん左の商品を選んでください。</b>いちばん左は「無難な選択」です。</li>
+        <li id="timeNote" class="warn" style="display:none;"><b>こちらの実験には時間制限があります。</b>画面上部の残り時間をご確認ください。</li>
+        <li class="warn">実際に流通している商品の画像を使っていますが、<b>価格や成分などの数値は本物とは違う</b>ことがあります。ご注意ください。</li>
+      </ul>
+    </div>
+
+    <div class="step" data-step="3">
+      <h1>実験の注意事項</h1>
+      <ul class="point-list">
+        <li>実験は、<b>お米・チョコレート・ワイン・ヨーグルト</b>の4種類の商品で行います。</li>
+        <li><b>2つの商品で1つの実験</b>になっています。あなたには、最初に選んだ組（<b id="pairText"></b>）で、①②の実験をそれぞれ行っていただきます。</li>
+        <li>どちらの商品から始まっても問題ありません。</li>
+        <li class="warn">商品の価格や成分などの数値は、<b>必ずしも現実の値と一致するものではありません</b>。あらかじめご了承の上、ご回答ください。</li>
+      </ul>
+    </div>
+
+    <div class="nav-row">
+      <button type="button" class="sub" id="prevBtn" style="display:none;">戻る</button>
+      <button type="button" id="nextBtn">次へ</button>
+      <button type="button" id="flowNextBtn" style="display:none;">実験を始める</button>
+    </div>
   </div>
 
 <script src="../data/config.js"></script>
@@ -379,6 +431,7 @@
         // 1財目（good1）を担当する、本番コンジョイントツールへのURL（「実験を始める」ボタンを押すまでは遷移しない）
         const nextUrl = BASE_URL + 'site2/' + data.good1 + '.html?' + query.toString();
 
+        if(window.__setPairText) window.__setPairText(data.good1, data.good2);
         // 登録フォームを隠し、実験の流れ説明・注意事項の画面に切り替える
         document.querySelector('.card:not(#flowCard)').style.display = 'none';
         const flowCard = document.getElementById('flowCard');
@@ -396,6 +449,38 @@
         submitBtn.disabled = false;
       });
   }
+
+  // ===== 実験の説明（複数ページ）=====
+  (function(){
+    const steps = Array.from(document.querySelectorAll('#flowCard .step'));
+    const dots = Array.from(document.querySelectorAll('#dots span'));
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const startBtn = document.getElementById('flowNextBtn');
+    let cur = 0;
+    function show(i){
+      cur = i;
+      steps.forEach(function(s, k){ s.classList.toggle('active', k === i); });
+      dots.forEach(function(d, k){ d.classList.toggle('on', k <= i); });
+      prevBtn.style.display = i > 0 ? 'block' : 'none';
+      const last = (i === steps.length - 1);
+      nextBtn.style.display = last ? 'none' : 'block';
+      startBtn.style.display = last ? 'block' : 'none';
+      prevBtn.style.width = '35%'; nextBtn.style.flex = '1'; startBtn.style.flex = '1';
+      window.scrollTo(0, 0);
+    }
+    prevBtn.addEventListener('click', function(){ if(cur > 0) show(cur - 1); });
+    nextBtn.addEventListener('click', function(){ if(cur < steps.length - 1) show(cur + 1); });
+    show(0);
+    // 制限時間がある設定（ver3）のときだけ、実験②の時間制限の説明を出す
+    const C = window.EXP_CONFIG || {};
+    const hasLimit = (Number(C.CO_TIME_LIMIT_SEC) > 0) || (Number(C.CO_TIME_PER_ITEM_SEC) > 0) || (C.CO_TIME_BY_SIZE_SEC && typeof C.CO_TIME_BY_SIZE_SEC === 'object');
+    document.getElementById('timeNote').style.display = hasLimit ? 'block' : 'none';
+    window.__setPairText = function(g1, g2){
+      const L = { yogurt:'ヨーグルト', rice:'お米', wine:'ワイン', chocolate:'チョコレート' };
+      document.getElementById('pairText').textContent = (L[g1] || g1) + ' と ' + (L[g2] || g2);
+    };
+  })();
 </script>
 
 </body>
